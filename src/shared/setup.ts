@@ -17,6 +17,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { projectEnv, saveEnv } from "./env.js";
 import { ask } from "./prompt.js";
+import { REQUIRED, serverState as state } from "./readiness.js";
 import { brandTitle, displayName, entry, projectRoot, SERVERS, type ServerInfo } from "./servers.js";
 
 type Field = { key: string; example: string; help: string[] };
@@ -62,21 +63,6 @@ const GOOGLE: Record<string, { profile: string; token: string; apis: [string, st
 const OAUTH: Record<string, string> = { "linkedin-ads": "linkedin", "pinterest-ads": "pinterest", "snapchat-ads": "snapchat", "amazon-ads": "amazon-ads" };
 const OWN: Record<string, string> = { "microsoft-ads": "microsoft-ads/signin.js", "zoho-crm": "zoho-crm/signin.js", salesforce: "salesforce/signin.js", reddit: "reddit/signin.js" };
 
-/** Values a server cannot work without (everything else is an optional default). */
-const REQUIRED: Record<string, string[]> = {
-  meta: ["META_ACCESS_TOKEN"], "google-ads": ["GOOGLE_ADS_DEVELOPER_TOKEN"], "microsoft-ads": ["MSADS_DEVELOPER_TOKEN", "MSADS_ACCOUNT_ID"], "openai-ads": ["OPENAI_ADS_API_KEY"],
-  reddit: ["REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET", "REDDIT_USER_AGENT"], matomo: ["MATOMO_URL", "MATOMO_TOKEN"], bigquery: ["BIGQUERY_PROJECT_ID"], stape: ["SGTM_URL"],
-  n8n: ["N8N_URL", "N8N_API_KEY"], clickup: ["CLICKUP_API_TOKEN"], slack: ["SLACK_USER_TOKEN"], "zoho-crm": ["ZOHO_CLIENT_ID", "ZOHO_CLIENT_SECRET", "ZOHO_DC"],
-  odoo: ["ODOO_URL", "ODOO_API_KEY"], ghl: ["GHL_API_TOKEN", "GHL_LOCATION_ID"], pipedrive: ["PIPEDRIVE_DOMAIN", "PIPEDRIVE_API_TOKEN"], salesforce: ["SF_CLIENT_ID", "SF_CLIENT_SECRET", "SF_LOGIN_URL"],
-  "merchant-center": ["MERCHANT_ACCOUNT_ID"], "linkedin-ads": ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"], "pinterest-ads": ["PINTEREST_APP_ID", "PINTEREST_APP_SECRET"],
-  "snapchat-ads": ["SNAPCHAT_CLIENT_ID", "SNAPCHAT_CLIENT_SECRET"], "x-ads": ["X_CONSUMER_KEY", "X_CONSUMER_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET"],
-  "amazon-ads": ["AMAZON_ADS_CLIENT_ID", "AMAZON_ADS_CLIENT_SECRET", "AMAZON_ADS_REGION"], "tiktok-business": ["TIKTOK_ACCESS_TOKEN"], shopify: ["SHOPIFY_STORE", "SHOPIFY_ACCESS_TOKEN"],
-  woocommerce: ["WOO_URL", "WOO_CONSUMER_KEY", "WOO_CONSUMER_SECRET"], hubspot: ["HUBSPOT_ACCESS_TOKEN"], posthog: ["POSTHOG_API_KEY", "POSTHOG_PROJECT_ID"],
-  mixpanel: ["MIXPANEL_SERVICE_ACCOUNT", "MIXPANEL_SERVICE_SECRET", "MIXPANEL_PROJECT_ID"], amplitude: ["AMPLITUDE_API_KEY", "AMPLITUDE_SECRET_KEY"], clarity: ["CLARITY_API_TOKEN"],
-  klaviyo: ["KLAVIYO_API_KEY"], mailchimp: ["MAILCHIMP_API_KEY"], whatsapp: ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_ACCOUNT_ID"],
-  airtable: ["AIRTABLE_TOKEN"], notion: ["NOTION_TOKEN"],
-};
-
 /** A read-only call that proves the connection works. */
 const TEST: Record<string, [string, Record<string, unknown>]> = {
   ga4: ["ga4_list_account_summaries", {}], gtm: ["gtm_list", { resource: "accounts" }], "search-console": ["gsc_sites", {}], "merchant-center": ["merchant_account_issues", {}],
@@ -109,15 +95,6 @@ function filledBySignIn(s: ServerInfo, key: string) {
   if (GOOGLE[s.name]) return /OAUTH_CLIENT_(ID|SECRET)$|REFRESH_TOKEN$/.test(key);
   if (OAUTH[s.name] || OWN[s.name]) return /REFRESH_TOKEN$|^ZOHO_API_DOMAIN$|^ZOHO_ACCOUNTS_URL$|^SF_INSTANCE_URL$|^MSADS_GOOGLE_REFRESH_TOKEN$/.test(key);
   return false;
-}
-
-function state(s: ServerInfo): "ready" | "partial" | "none" | "n/a" {
-  const req = REQUIRED[s.name] ?? [];
-  const token = GOOGLE[s.name]?.token;
-  const needs = [...req, ...(token ? [token] : [])];
-  if (!needs.length) return "n/a";
-  const done = needs.filter(isSet).length + (token && !isSet(token) && isSet("GOOGLE_APPLICATION_CREDENTIALS") ? 1 : 0);
-  return done >= needs.length ? "ready" : done ? "partial" : "none";
 }
 
 function status() {

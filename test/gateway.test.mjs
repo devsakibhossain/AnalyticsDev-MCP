@@ -84,3 +84,37 @@ test("gateway: OAuth flow (DCR → consent → PKCE → token → refresh) and b
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test("gateway: /mcp merges every served server, /<bundle>/mcp only its group, --configured skips unconfigured", { timeout: 60_000 }, async () => {
+  const home = mkdtempSync(join(tmpdir(), "mcp-home-"));
+  writeFileSync(join(home, ".env"), "MCP_GATEWAY_TOKEN=gw-bundle-token-123456\nNOTION_TOKEN=x\nCLARITY_API_TOKEN=y\n");
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const proc = spawn(process.execPath, [new URL("../dist/shared/http-gateway.js", import.meta.url).pathname, "notion,clarity,shopify", "--configured", "--port", String(port)], { env: { ...process.env, MCP_HOME: home, MCP_PROFILE: "", SHOPIFY_STORE: "", SHOPIFY_ACCESS_TOKEN: "" }, stdio: ["ignore", "ignore", "pipe"] });
+  await new Promise((ok) => proc.stderr.on("data", (d) => String(d).includes("gateway on") && ok()));
+  const list = async (path) => {
+    const r = await fetch(`http://127.0.0.1:${port}${path}`, { method: "POST", headers: { Authorization: "Bearer gw-bundle-token-123456", "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }) });
+    return r.status === 200 ? (await r.json()).result.tools.map((t) => t.name) : r.status;
+  };
+  try {
+    const all = await list("/mcp");
+    assert.ok(all.includes("notion_search") && all.includes("clarity_insights"));
+    assert.ok(!all.some((t) => t.startsWith("shopify_")), "unconfigured shopify is not served");
+    const work = await list("/work/mcp");
+    assert.ok(work.every((t) => t.startsWith("notion_")));
+    assert.equal(await list("/crm/mcp"), 404);
+    const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
+    assert.deepEqual(health.servers.sort(), ["clarity", "notion"]);
+  } finally {
+    proc.kill();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("remote: connect guide has a ready config for every major AI app", async () => {
+  const { connectGuide } = await import("../dist/shared/remote.js");
+  const { SERVERS } = await import("../dist/shared/servers.js");
+  const g = connectGuide("https://mcp.example.com", "TOKEN123", SERVERS.filter((s) => ["ga4", "gtm", "notion"].includes(s.name)));
+  for (const app of ["claude.ai", "ChatGPT", "Claude Code", "Cursor", "Antigravity", "opencode", "Codex", "Gemini CLI", "VS Code", "Windsurf", "Cline"]) assert.ok(g.includes(app), app);
+  assert.ok(g.includes("https://mcp.example.com/mcp") && g.includes("https://mcp.example.com/google/mcp") && g.includes("https://mcp.example.com/TOKEN123/mcp"));
+  assert.ok(!g.includes("/crm/mcp"), "only groups with served servers");
+});

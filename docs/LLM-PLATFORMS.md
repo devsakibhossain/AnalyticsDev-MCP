@@ -231,6 +231,9 @@ Both add remote MCP servers by URL: Le Chat → **Connectors** → *Add connecto
 
 ## Remote-only apps: the gateway
 
+> **Easiest:** `analyticsdev-mcp remote` does everything below in one step — tunnel, OAuth, live test, and a connect guide with a ready config for every app. See [REMOTE.md](REMOTE.md). The rest of this section explains the parts.
+
+
 `npm run serve` exposes the servers you choose over Streamable HTTP on **localhost** (port 8787):
 
 ```bash

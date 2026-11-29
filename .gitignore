@@ -11,3 +11,5 @@ credentials*.json
 reports/
 schedules/
 build/
+remote-connect.md
+remote.log

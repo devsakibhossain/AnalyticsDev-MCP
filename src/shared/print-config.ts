@@ -202,7 +202,7 @@ const CLIENTS: Record<string, Client> = {
   },
   remote: {
     title: "Remote-only apps: ChatGPT, claude.ai web & mobile, Le Chat, Copilot Studio, Open WebUI…",
-    how: "These apps need an HTTPS URL. Start the gateway (`npm run serve -- <servers>`), put a tunnel in front of it, then add each URL as a connector. See docs/LLM-PLATFORMS.md.",
+    how: "Easiest: run `analyticsdev-mcp remote` — it starts a tunnel + gateway with OAuth and prints a ready config for every app (docs/REMOTE.md). Manual alternative below.",
     render: (l) =>
       [
         `${hasEnv ? Object.entries(ENV).map(([k, v]) => `${k}=${v}`).join(" ") + " " : ""}npm run serve -- ${l.map((s) => s.dir).join(",")}`,

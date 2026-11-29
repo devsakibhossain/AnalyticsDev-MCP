@@ -84,6 +84,21 @@ const LABELS: Record<string, string> = {
 /** Short display name for app lists, e.g. "Analytics Dev GTM". */
 export const displayName = (s: ServerInfo) => `${BRAND} ${LABELS[s.name] ?? s.name}`;
 
+/**
+ * Groups served together at one remote URL (/<bundle>/mcp); /mcp serves every server the gateway runs.
+ * Fewer tools per connector keeps AI apps fast and accurate.
+ */
+export const BUNDLES: Record<string, { title: string; servers: string[] }> = {
+  google: { title: "Google: GA4, GTM, Search Console, Merchant Center, YouTube, Sheets, BigQuery, Looker Studio, Google Ads", servers: ["ga4", "gtm", "search-console", "merchant-center", "youtube-analytics", "google-sheets", "bigquery", "looker-studio", "google-ads"] },
+  ads: { title: "Ad platforms + blended reporting", servers: ["meta", "google-ads", "microsoft-ads", "openai-ads", "linkedin-ads", "tiktok-business", "pinterest-ads", "snapchat-ads", "x-ads", "amazon-ads", "reddit", "ads-hub"] },
+  analytics: { title: "Web & product analytics", servers: ["ga4", "search-console", "matomo", "posthog", "mixpanel", "amplitude", "clarity", "youtube-analytics"] },
+  tracking: { title: "Tracking: GTM, server-side GTM, audits, offline conversions", servers: ["gtm", "stape", "ga4", "tracking-audit", "conversion-sync", "monitor"] },
+  crm: { title: "CRM", servers: ["hubspot", "salesforce", "pipedrive", "zoho-crm", "odoo", "ghl"] },
+  commerce: { title: "Ecommerce", servers: ["shopify", "woocommerce", "merchant-center"] },
+  messaging: { title: "Email, SMS & chat", servers: ["klaviyo", "mailchimp", "whatsapp", "slack"] },
+  work: { title: "Work tools", servers: ["clickup", "n8n", "airtable", "notion", "google-sheets"] },
+};
+
 export const entry = (s: ServerInfo) => resolve(projectRoot, "dist", s.dir, "index.js");
 export const built = (s: ServerInfo) => existsSync(entry(s));
 

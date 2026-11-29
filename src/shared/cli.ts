@@ -11,6 +11,7 @@
  *   analyticsdev-mcp init                create <config folder>/.env from .env.example
  *   analyticsdev-mcp setup [server]      guided setup: APIs, values, sign-in, live test, add to Claude
  *   analyticsdev-mcp desktop [servers]   add servers to Claude Desktop (quits and reopens Claude)
+ *   analyticsdev-mcp remote [...]        HTTPS remote MCP for claude.ai, ChatGPT, Cursor, Antigravity… (tunnel + OAuth)
  *
  * The config folder is MCP_HOME, or ~/.analyticsdev-mcp when running from npx / node_modules.
  */
@@ -34,7 +35,7 @@ async function start(file: string, args: string[]) {
 }
 
 function usage(code = 0) {
-  console.error(`Usage: analyticsdev-mcp setup [server] | desktop [servers] | <server> | init | serve <servers> | config <client> [servers] | auth <name> | secret … | list
+  console.error(`Usage: analyticsdev-mcp setup [server] | desktop [servers] | remote [start|tunnel|install|status|connect] | <server> | init | serve <servers> | config <client> [servers] | auth <name> | secret … | list
 
 Servers: ${SERVERS.map((s) => s.name).join(", ")}
 Sign-ins: ${[...GOOGLE_AUTH, ...OAUTH, ...Object.keys(OWN_SIGNIN)].join(", ")}
@@ -54,6 +55,7 @@ try {
       console.error(`Created ${projectEnv} — open it and fill in only the platforms you use.`);
     }
   } else if (cmd === "setup") await start("shared/setup.js", rest);
+  else if (cmd === "remote") await start("shared/remote.js", rest);
   else if (cmd === "desktop") {
     const r = spawnSync("sh", [resolve(projectRoot, "scripts", "add-to-claude-desktop.sh"), ...rest], { stdio: "inherit" });
     process.exitCode = r.status ?? 1;

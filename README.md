@@ -284,6 +284,18 @@ The native tools come live from your instance's own MCP server (`<N8N_URL>/mcp-s
 
 Safety defaults (Meta): campaigns, ad sets and ads are created **PAUSED**; `meta_delete_object` requires `confirm: true`; emails/phones are SHA-256 hashed before they leave your machine; Page tokens are derived automatically and never returned.
 
+## Remote MCP — claude.ai, ChatGPT, Cursor, Antigravity, opencode, Codex…
+
+One command makes every configured server reachable over HTTPS with OAuth, and writes a ready-to-paste config for each AI app:
+
+```bash
+analyticsdev-mcp remote                         # free HTTPS tunnel + gateway + live test + connect guide
+analyticsdev-mcp remote tunnel mcp.yourdomain.com   # once: permanent URL
+analyticsdev-mcp remote install                 # always on in the background (macOS)
+```
+
+One URL for everything (`https://<url>/mcp`) or a group (`/google/mcp`, `/ads/mcp`, `/crm/mcp`…). Full guide: [docs/REMOTE.md](docs/REMOTE.md).
+
 ## Use with any AI app
 
 **Setting up a platform? Follow [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md) — every server, step by step.**
@@ -545,6 +557,8 @@ docs/GETTING-STARTED.md   step-by-step setup for newcomers
 docs/ADVANCED.md          cross-platform servers: ads-hub, tracking-audit, conversion-sync, monitor
 docs/PLATFORMS.md         the 22 newer servers: tools and credentials for each
 docs/DISTRIBUTION.md      npx, Desktop Extensions, Docker, gateway OAuth, playbooks, MCP Registry
+docs/REMOTE.md            remote MCP: tunnel, OAuth, per-app connect configs, permanent URL, background service
+src/shared/remote.ts      analyticsdev-mcp remote (tunnel + gateway + connect guide)
 src/shared/cli.ts         analyticsdev-mcp launcher (npx / Docker entry point)
 src/shared/gateway-oauth.ts  OAuth 2.1 for the HTTP gateway
 src/shared/playbooks.ts   workflows served as MCP prompts and exported to skills/
