@@ -2,16 +2,16 @@
   "name": "analyticsdev-mcp-servers",
   "version": "0.1.0",
   "description": "45 MCP servers for ads, analytics, ecommerce, CRM and tracking: Meta, Google Ads, Microsoft Ads, OpenAI Ads, LinkedIn, TikTok, Pinterest, Snapchat, X, Amazon Ads, Reddit, GA4, Search Console, Merchant Center, YouTube, GTM, Stape, BigQuery, Looker Studio, Sheets, Shopify, WooCommerce, HubSpot, Salesforce, Pipedrive, Zoho CRM, Odoo, HighLevel, PostHog, Mixpanel, Amplitude, Clarity, Matomo, Klaviyo, Mailchimp, WhatsApp, Slack, ClickUp, n8n, Airtable, Notion — plus cross-platform reporting, tracking audits, offline conversion sync and monitoring",
-  "mcpName": "io.github.ecodelearnwithsakib-dev/analyticsdev-mcp",
+  "mcpName": "io.github.devsakibhossain/analyticsdev-mcp",
   "type": "module",
   "license": "MIT",
-  "author": "Sakib Hossain (Analytics Dev) (https://github.com/ecodelearnwithsakib-dev)",
+  "author": "Sakib Hossain (Analytics Dev) (https://github.com/devsakibhossain)",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP.git"
+    "url": "git+https://github.com/devsakibhossain/AnalyticsDev-MCP.git"
   },
-  "homepage": "https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP#readme",
+  "homepage": "https://github.com/devsakibhossain/AnalyticsDev-MCP#readme",
   "keywords": [
     "mcp",
     "model-context-protocol",

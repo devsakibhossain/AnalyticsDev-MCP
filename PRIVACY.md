@@ -67,4 +67,4 @@ Changes to this policy are published in this file in the repository, with a new 
 
 ## 10. Contact
 
-Questions about this policy: open an issue at [github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP/issues](https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP/issues). Please do not post credentials or personal data in public issues. For security matters, follow [SECURITY.md](SECURITY.md).
+Questions about this policy: open an issue at [github.com/devsakibhossain/AnalyticsDev-MCP/issues](https://github.com/devsakibhossain/AnalyticsDev-MCP/issues). Please do not post credentials or personal data in public issues. For security matters, follow [SECURITY.md](SECURITY.md).

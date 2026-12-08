@@ -16,9 +16,9 @@ Cloning the repo (see [GETTING-STARTED.md](GETTING-STARTED.md)) is still the mos
 ## npx (no clone)
 
 ```bash
-npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP list        # every server
-npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP init        # creates ~/.analyticsdev-mcp/.env
-npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP auth ga4    # browser sign-ins work the same way
+npx -y github:devsakibhossain/AnalyticsDev-MCP list        # every server
+npx -y github:devsakibhossain/AnalyticsDev-MCP init        # creates ~/.analyticsdev-mcp/.env
+npx -y github:devsakibhossain/AnalyticsDev-MCP auth ga4    # browser sign-ins work the same way
 ```
 
 The first run downloads and builds the package (about a minute). Credentials live in **`~/.analyticsdev-mcp/.env`** (or the folder in `MCP_HOME`), never in the npx cache. Agency profiles (`.env.<client>`), `.state/` and reports go there too.
@@ -30,7 +30,7 @@ npm run config -- cursor ga4,shopify --npx
 npm run config -- claude-code hubspot --npx
 ```
 
-which prints entries such as `"command": "npx", "args": ["-y", "github:ecodelearnwithsakib-dev/AnalyticsDev-MCP", "ga4"]`. Pin a version by adding `#<tag or commit>` after the repo name, e.g. `github:ecodelearnwithsakib-dev/AnalyticsDev-MCP#22b1755`.
+which prints entries such as `"command": "npx", "args": ["-y", "github:devsakibhossain/AnalyticsDev-MCP", "ga4"]`. Pin a version by adding `#<tag or commit>` after the repo name, e.g. `github:devsakibhossain/AnalyticsDev-MCP#22b1755`.
 
 ## Claude Desktop Extensions (.mcpb)
 
@@ -102,7 +102,7 @@ Eight ready-made workflows that chain tools across servers:
 
 ## MCP Registry
 
-[`server.json`](../server.json) is prepared for the official MCP Registry (name `io.github.ecodelearnwithsakib-dev/analyticsdev-mcp`, npm package `analyticsdev-mcp-servers`, `mcpName` set in `package.json`). **Nothing has been published.** Publishing makes the package public on npm and lists it in the registry, so it is the repository owner's decision. When ready:
+[`server.json`](../server.json) is prepared for the official MCP Registry (name `io.github.devsakibhossain/analyticsdev-mcp`, npm package `analyticsdev-mcp-servers`, `mcpName` set in `package.json`). **Nothing has been published.** Publishing makes the package public on npm and lists it in the registry, so it is the repository owner's decision. When ready:
 
 1. Remove `"private": true` from `package.json`, check `npm pack --dry-run` contains no secrets, then `npm publish` (npm account with 2FA).
 2. Install the registry publisher, run `mcp-publisher login github`, then `mcp-publisher publish` from the repo root.

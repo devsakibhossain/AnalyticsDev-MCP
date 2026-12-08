@@ -5,7 +5,7 @@
  * Run without arguments to list every supported client. Servers default to every built server.
  * --profile adds MCP_PROFILE (agency mode: reads .env.<profile>) and suffixes the server names;
  * --read-only adds MCP_READ_ONLY=true so write tools and write actions are disabled.
- * --npx prints `npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP <server>` entries instead of local paths (no clone needed;
+ * --npx prints `npx -y github:devsakibhossain/AnalyticsDev-MCP <server>` entries instead of local paths (no clone needed;
  *   set MCP_HOME in the client's env or your shell so .env lives outside the npx cache).
  */
 import { homedir, platform } from "node:os";
@@ -26,7 +26,7 @@ function takeFlag(name: string, withValue: boolean): string | boolean | undefine
 const profileFlag = (takeFlag("profile", true) as string | undefined)?.replace(/[^\w.-]/g, "");
 const readOnly = takeFlag("read-only", false) === true;
 const npx = takeFlag("npx", false) === true;
-const NPX_PACKAGE = "github:ecodelearnwithsakib-dev/AnalyticsDev-MCP";
+const NPX_PACKAGE = "github:devsakibhossain/AnalyticsDev-MCP";
 /** Command and arguments that start a server: absolute node + dist path, or npx. */
 const node = npx ? "npx" : process.execPath; // absolute, so GUI apps without your shell PATH still find Node
 const cmdArgs = (s: ServerInfo) => (npx ? ["-y", NPX_PACKAGE, s.name] : [entry(s)]);
@@ -182,7 +182,7 @@ const CLIENTS: Record<string, Client> = {
     render: (l) =>
       [
         "# Machine setup (Devin's Machine → repository setup):",
-        "git clone https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP.git ~/repos/AnalyticsDev-MCP  # private repo: connect it to Devin's GitHub integration",
+        "git clone https://github.com/devsakibhossain/AnalyticsDev-MCP.git ~/repos/AnalyticsDev-MCP  # private repo: connect it to Devin's GitHub integration",
         "cd ~/repos/AnalyticsDev-MCP && npm ci && npm run build",
         "",
         ...l.flatMap((s) => [`## ${s.name} — ${s.title}`, `Name: ${s.name}`, "Transport: STDIO", "Command: node", `Arguments: /home/ubuntu/repos/AnalyticsDev-MCP/dist/${s.dir}/index.js`, `Secrets / env: ${envKeys(s).join(", ") || "(none)"}`, ...(hasEnv ? [`Extra env (plain values): ${Object.entries(ENV).map(([k, v]) => `${k}=${v}`).join(", ")}`] : []), ""]),
@@ -198,7 +198,7 @@ const CLIENTS: Record<string, Client> = {
         mcpServers: Object.fromEntries(
           l.map((s) => [s.name, { type: "local", command: "node", args: [`/home/runner/AnalyticsDev-MCP/dist/${s.dir}/index.js`], tools: ["*"], env: { ...Object.fromEntries(envKeys(s).map((k) => [k, `COPILOT_MCP_${k}`])), ...ENV } }]),
         ),
-      })}\n\n# .github/workflows/copilot-setup-steps.yml\non: workflow_dispatch\njobs:\n  copilot-setup-steps:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-node@v4\n        with: { node-version: 22 }\n      - run: git clone https://x-access-token:\${{ secrets.MCP_REPO_TOKEN }}@github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP.git ~/AnalyticsDev-MCP && cd ~/AnalyticsDev-MCP && npm ci && npm run build`,
+      })}\n\n# .github/workflows/copilot-setup-steps.yml\non: workflow_dispatch\njobs:\n  copilot-setup-steps:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-node@v4\n        with: { node-version: 22 }\n      - run: git clone https://x-access-token:\${{ secrets.MCP_REPO_TOKEN }}@github.com/devsakibhossain/AnalyticsDev-MCP.git ~/AnalyticsDev-MCP && cd ~/AnalyticsDev-MCP && npm ci && npm run build`,
   },
   remote: {
     title: "Remote-only apps: ChatGPT, claude.ai web & mobile, Le Chat, Copilot Studio, Open WebUI…",

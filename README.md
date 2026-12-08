@@ -318,10 +318,10 @@ npm test                            # smoke, policy, mock-API and config tests (
 
 Read-only mode, allow/deny lists, agency profiles, Keychain/1Password secrets and the test suite: [docs/SECURITY-AND-AGENCY.md](docs/SECURITY-AND-AGENCY.md).
 
-**No clone, one click or always-on:** `npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP <server>`, Claude Desktop Extensions (`npm run mcpb`), Docker, the gateway's OAuth mode for claude.ai / ChatGPT connectors, and eight ready-made playbooks as MCP prompts and Agent Skills — see [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+**No clone, one click or always-on:** `npx -y github:devsakibhossain/AnalyticsDev-MCP <server>`, Claude Desktop Extensions (`npm run mcpb`), Docker, the gateway's OAuth mode for claude.ai / ChatGPT connectors, and eight ready-made playbooks as MCP prompts and Agent Skills — see [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
 
 ```bash
-npx -y github:ecodelearnwithsakib-dev/AnalyticsDev-MCP init      # ~/.analyticsdev-mcp/.env
+npx -y github:devsakibhossain/AnalyticsDev-MCP init      # ~/.analyticsdev-mcp/.env
 npm run config -- cursor ga4,shopify --npx                       # configs that use npx instead of local paths
 npm run mcpb -- ga4,shopify                                      # build/mcpb/*.mcpb for Claude Desktop
 npm run serve -- ga4,meta --oauth                                # claude.ai / ChatGPT connectors sign in with OAuth
@@ -672,8 +672,8 @@ Each platform's API (Meta, Google, Microsoft, Shopify, HubSpot and the rest) rem
 
 ## Credits
 
-**Analytics Dev MCP** is created and maintained by **[Sakib Hossain](https://github.com/ecodelearnwithsakib-dev)**, founder of **Analytics Dev**.
+**Analytics Dev MCP** is created and maintained by **[Sakib Hossain](https://github.com/devsakibhossain)**, founder of **Analytics Dev**.
 
 Built for the Analytics Dev community and the wider [Model Context Protocol](https://modelcontextprotocol.io) ecosystem — for marketers, analysts and agencies who want their AI assistant to work directly with the ads, analytics, tracking and CRM tools they use every day.
 
-Found a bug, need another platform or want to contribute? [Open an issue](https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP/issues) or send a pull request.
+Found a bug, need another platform or want to contribute? [Open an issue](https://github.com/devsakibhossain/AnalyticsDev-MCP/issues) or send a pull request.

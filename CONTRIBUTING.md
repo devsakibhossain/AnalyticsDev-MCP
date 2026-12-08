@@ -16,7 +16,7 @@ Open an issue with: the server and tool, what you asked the AI app to do, the er
 ## Development setup
 
 ```bash
-git clone https://github.com/ecodelearnwithsakib-dev/AnalyticsDev-MCP.git
+git clone https://github.com/devsakibhossain/AnalyticsDev-MCP.git
 cd AnalyticsDev-MCP
 npm ci
 npm run build

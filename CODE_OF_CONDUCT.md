@@ -24,7 +24,7 @@ This code applies in all project spaces — issues, pull requests, discussions a
 
 ## Enforcement
 
-Report problems privately to the maintainer through GitHub (profile [@ecodelearnwithsakib-dev](https://github.com/ecodelearnwithsakib-dev)) or the repository's private vulnerability report form for anything sensitive. Reports are handled confidentially.
+Report problems privately to the maintainer through GitHub (profile [@devsakibhossain](https://github.com/devsakibhossain)) or the repository's private vulnerability report form for anything sensitive. Reports are handled confidentially.
 
 The maintainer may edit or remove content, and may warn, temporarily ban or permanently ban anyone who breaks this code, depending on how serious and repeated the behaviour is.
 
