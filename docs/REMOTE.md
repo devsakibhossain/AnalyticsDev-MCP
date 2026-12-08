@@ -13,6 +13,41 @@ gateway on your Mac (127.0.0.1:8787) ──► GA4 · GTM · Meta · Shopify · 
 credentials stay in your .env — they never leave your machine
 ```
 
+## Two ways to host it
+
+| | **Google Cloud Run (recommended)** | Your computer + tunnel |
+|---|---|---|
+| Command | `analyticsdev-mcp cloud deploy` | `analyticsdev-mcp remote` |
+| Your computer must stay on | **No** — hosted by Google, always reachable | Yes |
+| VPS / server to manage | None (serverless, scales to zero when idle) | None |
+| URL | Permanent `https://analyticsdev-mcp-….run.app` | Changes on restart unless you set a permanent tunnel |
+| Cost | Free tier covers light personal use; billing must be enabled on the project | Free |
+| Credentials | Encrypted in Secret Manager in **your own** Google Cloud project | Stay in `.env` on your computer |
+
+## Host on Google Cloud Run
+
+One-time requirements: a Google Cloud project with **billing enabled** (the same project as your Google OAuth client works), and the Google Cloud CLI (`brew install --cask google-cloud-sdk` — the deploy command offers to install it).
+
+```bash
+analyticsdev-mcp cloud deploy     # first time and every update: build, deploy, test, print URLs + connect guide
+analyticsdev-mcp cloud env        # after changing credentials (analyticsdev-mcp setup …): upload them, no rebuild
+analyticsdev-mcp cloud status     # URL and health
+analyticsdev-mcp cloud delete     # remove the service and its secret
+```
+
+`cloud deploy` signs you in to Google Cloud (browser, first time only), enables Cloud Run, Cloud Build, Artifact Registry and Secret Manager, uploads your filled-in `.env` values as an encrypted secret that only this service can read, builds the Docker image and deploys it with OAuth on, then checks it answers and writes the connect guide with your permanent URL. Use the URLs exactly as in [section 2](#2-your-urls) — `https://<your-service>.run.app/mcp` and the group URLs.
+
+Notes:
+
+- Only servers whose credentials are in `.env` are served. Browser sign-ins (`analyticsdev-mcp setup ga4`, `analyticsdev-mcp auth google`) still run once on your computer; then `analyticsdev-mcp cloud env` sends the new tokens.
+- The service scales to zero when idle; the first request after a quiet period takes a few seconds. OAuth connectors stay signed in across restarts.
+- Settings: `MCP_CLOUD_REGION` (default `us-central1`), `MCP_CLOUD_PROJECT`, `MCP_CLOUD_SERVICE` in `.env`.
+- Keychain/1Password references can't be read in the cloud — those values must be plain in `.env` to be uploaded.
+
+---
+
+The rest of this guide covers running it from your own computer with a tunnel, and the details shared by both.
+
 ## Contents
 
 1. [Quick start (5 minutes)](#1-quick-start)

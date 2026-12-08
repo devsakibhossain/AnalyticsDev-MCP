@@ -34,6 +34,8 @@ function load(file: string) {
   }
 }
 load(projectEnv);
+// Cloud hosts (Cloud Run, Render…): credentials mounted as a read-only secret file
+if (process.env.MCP_ENV_FILE) load(process.env.MCP_ENV_FILE);
 export const profile = (process.env.MCP_PROFILE ?? "").trim().replace(/[^\w.-]/g, "");
 export const profileEnv = profile ? resolve(root, `.env.${profile}`) : projectEnv;
 if (profile) {
@@ -91,8 +93,13 @@ export function saveEnv(name: string, value: string): void {
   const index = lines.findIndex((line) => line.startsWith(`${name}=`));
   if (index >= 0) lines[index] = `${name}=${value}`;
   else lines.push(`${name}=${value}`);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, lines.join("\n"), { mode: 0o600 });
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, lines.join("\n"), { mode: 0o600 });
+  } catch (e) {
+    // Read-only config (cloud secret mount): keep the value for this process only.
+    console.error(`Could not save ${name} to ${file} (${e instanceof Error ? e.message : e}); using it for this run only.`);
+  }
   process.env[name] = value;
   resolved.delete(name);
 }

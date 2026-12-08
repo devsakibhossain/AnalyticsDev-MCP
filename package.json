@@ -102,6 +102,7 @@
     "claude-desktop": "sh scripts/add-to-claude-desktop.sh",
     "serve": "node dist/shared/http-gateway.js",
     "remote": "node dist/shared/remote.js",
+    "cloud": "node dist/shared/cloud.js",
     "secret": "node dist/shared/secret.js",
     "mcpb": "node scripts/mcpb.mjs",
     "skills": "node scripts/skills.mjs",

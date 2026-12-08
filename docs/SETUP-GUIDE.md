@@ -115,7 +115,7 @@ Details for each platform — where to click and which permissions to tick — a
 
 ## 2. Add the servers to Claude
 
-> **Using claude.ai (web/mobile), ChatGPT, Cursor, Antigravity, opencode or Codex?** Make the servers a remote MCP with one command: `analyticsdev-mcp remote` — see [REMOTE.md](REMOTE.md).
+> **Using claude.ai (web/mobile), ChatGPT, Cursor, Antigravity, opencode or Codex?** Host them as a remote MCP with one command: `analyticsdev-mcp cloud deploy` (Google Cloud Run, always on) or `analyticsdev-mcp remote` (from this computer) — see [REMOTE.md](REMOTE.md).
 
 
 `analyticsdev-mcp setup` already does this for each server. To add several at once:

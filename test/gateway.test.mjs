@@ -118,3 +118,29 @@ test("remote: connect guide has a ready config for every major AI app", async ()
   assert.ok(g.includes("https://mcp.example.com/mcp") && g.includes("https://mcp.example.com/google/mcp") && g.includes("https://mcp.example.com/TOKEN123/mcp"));
   assert.ok(!g.includes("/crm/mcp"), "only groups with served servers");
 });
+
+test("gateway: OAuth tokens survive a restart (stateless, for serverless hosts)", { timeout: 60_000 }, async () => {
+  const home = mkdtempSync(join(tmpdir(), "mcp-home-"));
+  writeFileSync(join(home, ".env"), "MCP_GATEWAY_TOKEN=gw-restart-token-123456\n");
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  const base = `http://127.0.0.1:${port}`;
+  const form = (path, data) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(data), redirect: "manual" });
+  let proc = await startGateway(home, port);
+  try {
+    const reg = await (await fetch(`${base}/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_name: "R", redirect_uris: ["https://app.example/cb"] }) })).json();
+    const verifier = randomBytes(32).toString("base64url");
+    const q = { response_type: "code", client_id: reg.client_id, redirect_uri: "https://app.example/cb", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256" };
+    const code = new URL((await form("/authorize", { ...q, gateway_token: "gw-restart-token-123456" })).headers.get("location")).searchParams.get("code");
+    const tok = await (await form("/token", { grant_type: "authorization_code", code, client_id: reg.client_id, redirect_uri: q.redirect_uri, code_verifier: verifier })).json();
+    proc.kill();
+    await new Promise((r) => setTimeout(r, 500));
+    proc = await startGateway(home, port);
+    const ok = await fetch(`${base}/clarity/mcp`, { method: "POST", headers: { Authorization: `Bearer ${tok.access_token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify(INIT) });
+    assert.equal(ok.status, 200, "access token still valid after restart");
+    const again = await form("/token", { grant_type: "refresh_token", refresh_token: tok.refresh_token, client_id: reg.client_id });
+    assert.equal(again.status, 200, "refresh token still valid after restart");
+  } finally {
+    proc.kill();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

@@ -289,6 +289,7 @@ Safety defaults (Meta): campaigns, ad sets and ads are created **PAUSED**; `meta
 One command makes every configured server reachable over HTTPS with OAuth, and writes a ready-to-paste config for each AI app:
 
 ```bash
+analyticsdev-mcp cloud deploy                   # recommended: host it on Google Cloud Run — no VPS, computer can be off
 analyticsdev-mcp remote                         # free HTTPS tunnel + gateway + live test + connect guide
 analyticsdev-mcp remote tunnel mcp.yourdomain.com   # once: permanent URL
 analyticsdev-mcp remote install                 # always on in the background (macOS)

@@ -7,36 +7,60 @@
  *   - authorization code + PKCE S256, refresh tokens with rotation
  *
  * The consent page asks for MCP_GATEWAY_TOKEN — whoever knows it can approve a connector, exactly like
- * the bearer/secret-path modes. Access tokens live 1 hour; refresh tokens 30 days. Only SHA-256 hashes
- * of tokens are stored (in <config>/.state/gateway-oauth.json).
+ * the bearer/secret-path modes. Access tokens live 1 hour; refresh tokens 30 days.
+ *
+ * Stateless: client IDs, codes and tokens are HMAC-signed with a key derived from MCP_GATEWAY_TOKEN, so
+ * they survive restarts and work on serverless hosts that scale to zero (Cloud Run, Render…). Changing the
+ * gateway token, or --revoke-oauth, invalidates them all.
  */
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { dirname, resolve } from "node:path";
-import { configRoot, optionalEnv } from "./env.js";
+import { optionalEnv, saveEnv } from "./env.js";
 
 type ClientReg = { client_id: string; client_name?: string; redirect_uris: string[]; created: number };
-type Grant = { client_id: string; expires: number; resource?: string };
-type State = { clients: Record<string, ClientReg>; refresh: Record<string, Grant> };
+type Sealed = { t: string; exp?: number; [k: string]: unknown };
 
-const FILE = resolve(configRoot, ".state", "gateway-oauth.json");
 const ACCESS_TTL = 3600;
 const REFRESH_TTL = 30 * 86400;
 const CODE_TTL = 300;
 
-const state: State = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : { clients: {}, refresh: {} };
-const access = new Map<string, Grant>();
-const codes = new Map<string, { client_id: string; redirect_uri: string; challenge: string; resource?: string; expires: number }>();
-
-const hash = (t: string) => createHash("sha256").update(t).digest("hex");
-const token = (prefix: string) => `${prefix}_${randomBytes(32).toString("base64url")}`;
 const now = () => Math.floor(Date.now() / 1000);
-function save() {
-  for (const [k, g] of Object.entries(state.refresh)) if (g.expires < now()) delete state.refresh[k];
-  mkdirSync(dirname(FILE), { recursive: true });
-  writeFileSync(FILE, JSON.stringify(state, null, 2), { mode: 0o600 });
+const hash = (t: string) => createHash("sha256").update(t).digest("hex");
+const key = () => createHash("sha256").update(`analyticsdev-oauth:${optionalEnv("MCP_GATEWAY_TOKEN")}:${optionalEnv("MCP_OAUTH_EPOCH", "0")}`).digest();
+
+/** prefix_<payload>.<signature> */
+function seal(prefix: string, data: Sealed): string {
+  const p = Buffer.from(JSON.stringify(data)).toString("base64url");
+  return `${prefix}_${p}.${createHmac("sha256", key()).update(p).digest("base64url")}`;
 }
+function unseal<T extends Sealed>(prefix: string, value: string | undefined, type: string): T | undefined {
+  if (!value?.startsWith(`${prefix}_`)) return undefined;
+  const [p, sig] = value.slice(prefix.length + 1).split(".");
+  if (!p || !sig) return undefined;
+  const want = createHmac("sha256", key()).update(p).digest();
+  const got = Buffer.from(sig, "base64url");
+  if (got.length !== want.length || !timingSafeEqual(got, want)) return undefined;
+  try {
+    const d = JSON.parse(Buffer.from(p, "base64url").toString()) as T;
+    if (d.t !== type || (d.exp !== undefined && d.exp < now())) return undefined;
+    return d;
+  } catch {
+    return undefined;
+  }
+}
+/** Single use for codes and rotated refresh tokens within one running instance. */
+const used = new Map<string, number>();
+function useOnce(token: string, exp: number) {
+  for (const [k, e] of used) if (e < now()) used.delete(k);
+  const h = hash(token);
+  if (used.has(h)) return false;
+  used.set(h, exp);
+  return true;
+}
+const clientOf = (id: string | undefined): ClientReg | undefined => {
+  const c = unseal<Sealed & { r: string[]; n?: string; iat: number }>("mcpc", id, "c");
+  return c ? { client_id: id!, client_name: c.n, redirect_uris: c.r, created: c.iat } : undefined;
+};
 
 /** Public base URL: MCP_GATEWAY_PUBLIC_URL, else the tunnel's forwarded host/proto, else the Host header. */
 export function baseUrl(req: IncomingMessage): string {
@@ -49,14 +73,7 @@ export function baseUrl(req: IncomingMessage): string {
 
 /** True if the bearer is a live OAuth access token issued by this gateway. */
 export function validAccessToken(bearer?: string): boolean {
-  if (!bearer) return false;
-  const g = access.get(hash(bearer));
-  if (!g) return false;
-  if (g.expires < now()) {
-    access.delete(hash(bearer));
-    return false;
-  }
-  return true;
+  return !!unseal("mcpat", bearer, "a");
 }
 
 const json = (res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -136,16 +153,15 @@ export async function handleOAuth(req: IncomingMessage, res: ServerResponse, sam
     const b = (await body(req)) as unknown as { redirect_uris?: string[]; client_name?: string };
     const uris = Array.isArray(b.redirect_uris) ? b.redirect_uris.map(String) : [];
     if (!uris.length || !uris.every(allowedRedirect)) return oauthError(res, "invalid_redirect_uri", "redirect_uris must be https (or http on localhost)"), true;
-    if (Object.keys(state.clients).length > 200) return oauthError(res, "invalid_client_metadata", "too many registered clients"), true;
-    const reg: ClientReg = { client_id: token("mcpc"), client_name: b.client_name?.slice(0, 100), redirect_uris: uris, created: now() };
-    state.clients[reg.client_id] = reg;
-    save();
+    if (uris.length > 10) return oauthError(res, "invalid_client_metadata", "too many redirect_uris"), true;
+    const name = b.client_name?.slice(0, 100);
+    const reg: ClientReg = { client_id: seal("mcpc", { t: "c", r: uris, n: name, iat: now() }), client_name: name, redirect_uris: uris, created: now() };
     json(res, 201, { ...reg, client_id_issued_at: reg.created, token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] });
     return true;
   }
   if (p === "/authorize") {
     const params = req.method === "POST" ? new URLSearchParams(await body(req)) : url.searchParams;
-    const client = state.clients[params.get("client_id") ?? ""];
+    const client = clientOf(params.get("client_id") ?? undefined);
     const redirect = params.get("redirect_uri") ?? "";
     if (!client || !client.redirect_uris.includes(redirect)) {
       res.writeHead(400, { "Content-Type": "text/plain" }).end("Unknown client or redirect_uri — remove and re-add the connector.");
@@ -170,37 +186,31 @@ export async function handleOAuth(req: IncomingMessage, res: ServerResponse, sam
       res.writeHead(401, { "Content-Type": "text/html; charset=utf-8", "X-Frame-Options": "DENY" }).end(consentPage(params, client, "Wrong token."));
       return true;
     }
-    const code = token("mcpcode");
-    codes.set(hash(code), { client_id: client.client_id, redirect_uri: redirect, challenge: params.get("code_challenge")!, resource: params.get("resource") ?? undefined, expires: now() + CODE_TTL });
-    console.error(`${new Date().toISOString()} OAuth: approved ${client.client_name ?? client.client_id}`);
+    const code = seal("mcpcode", { t: "code", c: hash(client.client_id), r: redirect, ch: params.get("code_challenge")!, res: params.get("resource") ?? undefined, exp: now() + CODE_TTL, j: randomBytes(8).toString("hex") });
+    console.error(`${new Date().toISOString()} OAuth: approved ${client.client_name ?? "a connector"}`);
     back({ code });
     return true;
   }
   if (p === "/token" && req.method === "POST") {
     const b = await body(req);
-    const issue = (client_id: string, resource?: string) => {
-      const at = token("mcpat");
-      const rt = token("mcprt");
-      access.set(hash(at), { client_id, resource, expires: now() + ACCESS_TTL });
-      state.refresh[hash(rt)] = { client_id, resource, expires: now() + REFRESH_TTL };
-      save();
+    const issue = (clientHash: string, resource?: string) => {
+      const at = seal("mcpat", { t: "a", c: clientHash, res: resource, exp: now() + ACCESS_TTL, j: randomBytes(8).toString("hex") });
+      const rt = seal("mcprt", { t: "r", c: clientHash, res: resource, exp: now() + REFRESH_TTL, j: randomBytes(8).toString("hex") });
       json(res, 200, { access_token: at, token_type: "Bearer", expires_in: ACCESS_TTL, refresh_token: rt, scope: "mcp" });
     };
     if (b.grant_type === "authorization_code") {
-      const c = codes.get(hash(b.code ?? ""));
-      codes.delete(hash(b.code ?? ""));
-      if (!c || c.expires < now() || c.client_id !== b.client_id || c.redirect_uri !== b.redirect_uri) return oauthError(res, "invalid_grant", "code is invalid or expired"), true;
+      const c = unseal<Sealed & { c: string; r: string; ch: string; res?: string; exp: number }>("mcpcode", b.code, "code");
+      const fresh = !!c && useOnce(b.code, c.exp);
+      if (!c || !fresh || c.c !== hash(b.client_id ?? "") || c.r !== b.redirect_uri) return oauthError(res, "invalid_grant", "code is invalid or expired"), true;
       const expected = createHash("sha256").update(b.code_verifier ?? "").digest("base64url");
-      if (expected.length !== c.challenge.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(c.challenge))) return oauthError(res, "invalid_grant", "PKCE verification failed"), true;
-      issue(c.client_id, c.resource);
+      if (expected.length !== c.ch.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(c.ch))) return oauthError(res, "invalid_grant", "PKCE verification failed"), true;
+      issue(c.c, c.res);
       return true;
     }
     if (b.grant_type === "refresh_token") {
-      const key = hash(b.refresh_token ?? "");
-      const g = state.refresh[key];
-      if (!g || g.expires < now() || (b.client_id && g.client_id !== b.client_id)) return oauthError(res, "invalid_grant", "refresh token is invalid or expired"), true;
-      delete state.refresh[key];
-      issue(g.client_id, g.resource);
+      const g = unseal<Sealed & { c: string; res?: string; exp: number }>("mcprt", b.refresh_token, "r");
+      if (!g || (b.client_id && g.c !== hash(b.client_id)) || !useOnce(b.refresh_token, g.exp)) return oauthError(res, "invalid_grant", "refresh token is invalid or expired"), true;
+      issue(g.c, g.res);
       return true;
     }
     oauthError(res, "unsupported_grant_type", "use authorization_code or refresh_token");
@@ -209,10 +219,8 @@ export async function handleOAuth(req: IncomingMessage, res: ServerResponse, sam
   return false;
 }
 
-/** Forget every OAuth client and refresh token (npm run serve -- --revoke-oauth). */
+/** Invalidate every OAuth client and token (npm run serve -- --revoke-oauth): rotates the signing key. */
 export function revokeAll() {
-  state.clients = {};
-  state.refresh = {};
-  access.clear();
-  save();
+  saveEnv("MCP_OAUTH_EPOCH", String(Date.now()));
+  used.clear();
 }
