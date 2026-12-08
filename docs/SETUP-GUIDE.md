@@ -433,7 +433,7 @@ Then ask Claude one test question per platform (listed in each section). If a to
 | `npm error ENOENT … package.json` | You ran `npm run …` outside the project folder — use `analyticsdev-mcp …` (after `npm link`) or `cd` into the project first |
 | `analyticsdev-mcp: command not found` | Run `npm link` once in the project folder |
 | Google: *access_denied* / *app not verified* | Add your account under OAuth consent screen → Test users; click Advanced → Go to app |
-| Google: works for a week, then *invalid_grant* | Consent screen is in Testing mode — publish it, then `analyticsdev-mcp setup <server>` and sign in again |
+| Google: works for a week, then *invalid_grant* | Consent screen is in Testing mode — Audience → **Publish app**, then `analyticsdev-mcp auth google` (one sign-in renews every Google server) |
 | Google: *API has not been used in project* | Enable that API in APIs & Services → Library (same project as the OAuth client) |
 | Browser sign-in: *redirect_uri mismatch* | The redirect URL in the platform app must match exactly (`http://localhost:5368x/callback` as listed above) |
 | *401 / invalid token* | Token expired or revoked — create a new one and run setup again |

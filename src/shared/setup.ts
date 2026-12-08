@@ -154,6 +154,7 @@ function hint(text: string) {
   const api = text.match(/https:\/\/console\.developers\.google\.com\/apis\/api\/[^\s)]+/);
   if (api) return `Enable the API here, wait 1–2 minutes, then run the setup again:\n    ${api[0]}`;
   if (/Missing environment variable (\w+)/.test(text)) return `A value is missing — run the setup again and fill in ${text.match(/Missing environment variable (\w+)/)![1]}.`;
+  if (/invalid_grant/.test(text) && /Auth failed/.test(text)) return "Your Google sign-in expired. In Google Cloud → OAuth consent screen → Audience, click Publish app (Testing mode expires sign-ins after 7 days), then run: analyticsdev-mcp auth google";
   if (/401|invalid_grant|unauthori[sz]ed|expired/i.test(text)) return "The key or sign-in was rejected — check it, or sign in again (answer y when asked).";
   if (/403|permission|scope|forbidden/i.test(text)) return "The account or key lacks access — add the missing permission/scope in the platform, then try again.";
   return "Check the values above, then run the setup again. docs/SETUP-GUIDE.md → Troubleshooting has more fixes.";

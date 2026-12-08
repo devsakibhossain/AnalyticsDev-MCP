@@ -28,6 +28,8 @@ credentials stay in your .env — they never leave your machine
 
 ## 1. Quick start
 
+**No VPS or paid server needed** — your own computer runs the servers and a free Cloudflare tunnel gives them a public HTTPS address. Your computer just has to be on and online while you use it.
+
 You need at least one platform set up (`analyticsdev-mcp setup ga4` — see [SETUP-GUIDE.md](SETUP-GUIDE.md)).
 
 ```bash
@@ -233,6 +235,7 @@ Running in the cloud means your platform credentials live on that host — use a
 
 | Problem | Fix |
 |---|---|
+| A tool says *Auth failed (invalid_grant)* | Your Google sign-in expired. Google Cloud → OAuth consent screen → **Audience → Publish app** (Testing mode expires sign-ins every 7 days), then `analyticsdev-mcp auth google` — one sign-in renews every Google server |
 | `cloudflared is not installed` | `brew install cloudflared` (macOS) · `winget install Cloudflare.cloudflared` (Windows) |
 | URL not reachable right after start | Quick tunnels can take up to a minute for DNS — keep it running and open `https://<url>/health` |
 | Connector worked yesterday, not today | Quick-tunnel URL changed on restart → set a [permanent URL](#4-permanent-url), then update the connector once |

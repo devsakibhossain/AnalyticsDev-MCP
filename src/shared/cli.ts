@@ -23,7 +23,7 @@ import { configRoot, projectEnv } from "./env.js";
 import { projectRoot, SERVERS } from "./servers.js";
 
 const [cmd, ...rest] = process.argv.slice(2);
-const GOOGLE_AUTH = ["ga4", "gtm", "bigquery", "looker-studio", "google-ads", "microsoft-ads", "search-console", "merchant", "youtube", "sheets"];
+const GOOGLE_AUTH = ["all", "google", "ga4", "gtm", "bigquery", "looker-studio", "google-ads", "microsoft-ads", "search-console", "merchant", "youtube", "sheets"];
 const OAUTH = ["linkedin", "pinterest", "snapchat", "amazon-ads"];
 const OWN_SIGNIN: Record<string, string> = { "microsoft-ads-ms": "microsoft-ads/signin.js", "zoho-crm": "zoho-crm/signin.js", salesforce: "salesforce/signin.js", reddit: "reddit/signin.js" };
 
@@ -65,7 +65,7 @@ try {
   else if (cmd === "secret") await start("shared/secret.js", rest);
   else if (cmd === "auth") {
     const name = rest[0];
-    if (name && GOOGLE_AUTH.includes(name)) await start("shared/google-signin.js", rest);
+    if (name && GOOGLE_AUTH.includes(name)) await start("shared/google-signin.js", [name === "google" ? "all" : name, ...rest.slice(1)]);
     else if (name && OAUTH.includes(name)) await start("shared/oauth-signin.js", rest);
     else if (name && OWN_SIGNIN[name]) await start(OWN_SIGNIN[name], rest.slice(1));
     else usage(1);

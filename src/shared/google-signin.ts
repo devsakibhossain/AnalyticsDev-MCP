@@ -14,10 +14,16 @@ import { ask } from "./prompt.js";
 const PORT = 53682;
 const REDIRECT_URI = `http://127.0.0.1:${PORT}/callback`;
 
-const key = process.argv[2] as keyof typeof PROFILES;
-const profile = PROFILES[key];
+/** "all": one sign-in for every Google server — the same refresh token is saved for each of them. */
+const ALL = ["ga4", "gtm", "search-console", "merchant", "youtube", "sheets", "bigquery", "google-ads"] as const;
+const key = process.argv[2] as keyof typeof PROFILES | "all";
+const profile =
+  key === "all"
+    ? { ...PROFILES.ga4, name: "all Google services (GA4, GTM, Search Console, Merchant Center, YouTube, Sheets, BigQuery, Google Ads)", scopes: [...new Set(ALL.flatMap((k) => PROFILES[k].scopes))] }
+    : PROFILES[key];
+const saveTo = key === "all" ? ALL.map((k) => PROFILES[k].refreshTokenEnv) : profile ? [profile.refreshTokenEnv] : [];
 if (!profile) {
-  console.error(`Usage: google-signin <${Object.keys(PROFILES).join("|")}>`);
+  console.error(`Usage: google-signin <all|${Object.keys(PROFILES).join("|")}>`);
   process.exit(1);
 }
 
@@ -54,9 +60,9 @@ const server = createServer(async (req, res) => {
     if (!tokens.refresh_token) {
       throw new Error("Google did not return a refresh token; remove the app's access at myaccount.google.com/permissions and retry.");
     }
-    saveEnv(profile.refreshTokenEnv, tokens.refresh_token);
+    for (const name of saveTo) saveEnv(name, tokens.refresh_token);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(`<h2>${profile.name} connected. You can close this tab.</h2>`);
-    console.error(`Saved ${profile.refreshTokenEnv} to ${projectEnv}`);
+    console.error(`Saved ${saveTo.join(", ")} to ${projectEnv}`);
   } catch (error) {
     res.writeHead(500, { "Content-Type": "text/plain" }).end(String(error));
     console.error(error instanceof Error ? error.message : error);

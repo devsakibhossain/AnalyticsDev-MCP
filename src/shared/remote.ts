@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { request as httpsRequest } from "node:https";
 import { configRoot, optionalEnv, saveEnv } from "./env.js";
 import { ask } from "./prompt.js";
 import { usable } from "./readiness.js";
@@ -204,6 +205,50 @@ async function waitFor(url: string, seconds: number): Promise<boolean> {
   return false;
 }
 
+/**
+ * Waits until public DNS has the tunnel's hostname, asking Cloudflare's DNS-over-HTTPS directly.
+ * Looking the name up through the Mac before it exists makes macOS cache "not found" for a while,
+ * which would break the reachability check (and this Mac's browser) even though the URL works.
+ */
+async function publicIp(host: string, seconds: number): Promise<string | undefined> {
+  for (let i = 0; i < seconds; i += 2) {
+    try {
+      const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=A`, { headers: { Accept: "application/dns-json" }, signal: AbortSignal.timeout(4000) });
+      const d = (await r.json()) as { Status?: number; Answer?: { type: number; data: string }[] };
+      const a = d.Answer?.find((x) => x.type === 1)?.data;
+      if (d.Status === 0 && a) return a;
+    } catch {
+      /* retry */
+    }
+    await sleep(2000);
+  }
+  return undefined;
+}
+
+/** GET https://<host>/health through the given IP (TLS still verified for the hostname), bypassing local DNS. */
+function healthVia(host: string, ip: string): Promise<boolean> {
+  return new Promise((done) => {
+    const req = httpsRequest({ host: ip, servername: host, port: 443, path: "/health", headers: { Host: host }, timeout: 8000 }, (res) => {
+      res.resume();
+      done(res.statusCode === 200);
+    });
+    req.on("error", () => done(false));
+    req.on("timeout", () => (req.destroy(), done(false)));
+    req.end();
+  });
+}
+
+async function reachable(base: string): Promise<boolean> {
+  const host = new URL(base).hostname;
+  const ip = await publicIp(host, 90);
+  if (!ip) return false;
+  for (let i = 0; i < 20; i++) {
+    if (await healthVia(host, ip)) return true;
+    await sleep(1500);
+  }
+  return false;
+}
+
 // ---- commands ---------------------------------------------------------------------------------
 
 function ensureToken(): string {
@@ -274,7 +319,7 @@ async function start(args: string[]) {
     process.exit(1);
   }
   say(green("  ✓ Gateway running") + dim(` on ${local}`));
-  const publicOk = base === local || (await waitFor(`${base}/health`, 30));
+  const publicOk = base === local || (await reachable(base));
   if (base === local) say(dim(`  No tunnel (MCP_REMOTE_TUNNEL=none) — reachable on this computer only, or through your own reverse proxy.`));
   else say(publicOk ? green(`  ✓ Reachable from the internet: ${base}`) : red(`  ✗ ${base} is not reachable yet — DNS can take a minute; keep this running and try ${base}/health`));
 
